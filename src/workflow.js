@@ -420,13 +420,12 @@ function mountWorkflow(app, { dataDir, secret }) {
       filmed:   { t: '🎬 Filmed',          d: 'marked a video as filmed — ready to edit.', c: 0x5a3fae },
       approved: { t: '✅ Approved',        d: 'approved the edited video.',                     c: 0x1f9d55 },
       changes:  { t: '✏️ Changes requested', d: 'requested changes on the edited video.',    c: 0xe0a03a },
-      comment:  { t: '💬 New message',      d: 'left a message on a video.',                   c: 0x5a3fae },
     };
     for (const ev of result.events) {
       const n = SH_NOTIF[ev.kind]; if (!n) continue;
       const hook = r.client.webhook || process.env.WORKFLOW_DISCORD_WEBHOOK;
       let desc = cut(r.client.name, 100) + ' ' + n.d;
-      if ((ev.kind === 'changes' || ev.kind === 'comment') && ev.text) desc += '\n\n> ' + cut(ev.text, 400).replace(/\n/g, '\n> ');
+      if (ev.kind === 'changes' && ev.card.changeNote) desc += '\n\n> ' + cut(ev.card.changeNote, 400).replace(/\n/g, '\n> ');
       if (hook) postJSON(hook, {
         username: 'Sollenzia Shooting',
         embeds: [{

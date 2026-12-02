@@ -20,12 +20,10 @@
     if (!COLS.includes(to) || !COLS.includes(from)) return false;
     if (role === 'owner') return from !== to;
     if (role === 'client') {
-      // filmée (+ retour en arrière si erreur), valider / demander des changements, renvoyer depuis changes
+      // filmée, puis valider / demander des changements sur le montage
       return (from === 'film'     && to === 'edit')
-          || (from === 'edit'     && to === 'film')       // annuler un "filmed" par erreur
           || (from === 'edit'     && to === 'approved')
           || (from === 'edit'     && to === 'changes')
-          || (from === 'changes'  && to === 'edit')       // renvoyer après correction
           || (from === 'approved' && to === 'changes');
     }
     return false; // editor = lecture seule
@@ -66,29 +64,13 @@
           fail(403, role === 'client' ? 'You can only mark a video as filmed.'
             : role === 'editor' ? 'Editors have read-only access.' : 'Invalid move.');
         const from = c.col; c.col = to; c.updatedAt = now();
-        if (to === 'changes') {
-          const note = clean(a.note, 2000);
-          if (note) {
-            c.comments = Array.isArray(c.comments) ? c.comments : [];
-            c.comments.push({ id: id(), by: role, text: note, at: now(), kind: 'changes' });
-          }
-          events.push({ kind: 'changes', card: c, text: note });
-        } else if (role === 'client') {
+        if (to === 'changes') c.changeNote = clean(a.note, 2000);
+        else c.changeNote = '';
+        if (to === 'changes') events.push({ kind: 'changes', card: c });
+        else if (role === 'client') {
           if (from === 'film' && to === 'edit') events.push({ kind: 'filmed', card: c });
           else if (to === 'approved') events.push({ kind: 'approved', card: c });
         }
-        return { board, events, card: c };
-      }
-      case 'comment': {
-        if (role === 'editor') fail(403, 'Editors have read-only access.');
-        const c = get(a.id);
-        const text = clean(a.text, 2000);
-        if (!text) fail(400, 'Write a message.');
-        c.comments = Array.isArray(c.comments) ? c.comments : [];
-        if (c.comments.length >= 300) c.comments.shift();
-        c.comments.push({ id: id(), by: role, text, at: now() });
-        c.updatedAt = now();
-        if (role === 'client') events.push({ kind: 'comment', card: c, text });
         return { board, events, card: c };
       }
       case 'delete': {
