@@ -9,7 +9,7 @@
 (function (factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
 })(function () {
-  const COLS = ['film', 'edit', 'posted'];
+  const COLS = ['film', 'edit', 'changes', 'approved', 'posted'];
   const MAX_CARDS = 200;
   const now = () => Date.now();
   const id = () => Math.random().toString(36).slice(2, 10);
@@ -19,8 +19,14 @@
   function canMove(from, to, role) {
     if (!COLS.includes(to) || !COLS.includes(from)) return false;
     if (role === 'owner') return from !== to;
-    if (role === 'client') return from === 'film' && to === 'edit'; // bouton "Filmed"
-    return false; // editor
+    if (role === 'client') {
+      // filmée, puis valider / demander des changements sur le montage
+      return (from === 'film'     && to === 'edit')
+          || (from === 'edit'     && to === 'approved')
+          || (from === 'edit'     && to === 'changes')
+          || (from === 'approved' && to === 'changes');
+    }
+    return false; // editor = lecture seule
   }
 
   function fail(code, msg) { const e = new Error(msg); e.code = code; throw e; }
@@ -37,7 +43,7 @@
         if (role !== 'owner') fail(403, 'Only Sollenzia can add videos.');
         if (cards.length >= MAX_CARDS) fail(400, 'This board is full. Delete a few old cards first.');
         const d = a.card || {};
-        const c = { id: id(), col: 'film', title: clean(d.title, 120) || 'Untitled', example: link(d.example), script: clean(d.script, 4000), filmed: '', createdAt: now(), updatedAt: now() };
+        const c = { id: id(), col: 'film', title: clean(d.title, 120) || 'Untitled', example: link(d.example), script: clean(d.script, 4000), notes: clean(d.notes, 2000), filmed: '', createdAt: now(), updatedAt: now() };
         cards.unshift(c);
         return { board, events, card: c };
       }
@@ -47,6 +53,7 @@
         if (p.title != null) c.title = clean(p.title, 120) || c.title;
         if (p.example != null) c.example = link(p.example);
         if (p.script != null) c.script = clean(p.script, 4000);
+        if (p.notes != null) c.notes = clean(p.notes, 2000);
         if (p.filmed != null) c.filmed = link(p.filmed);
         c.updatedAt = now();
         return { board, events, card: c };
@@ -57,7 +64,11 @@
           fail(403, role === 'client' ? 'You can only mark a video as filmed.'
             : role === 'editor' ? 'Editors have read-only access.' : 'Invalid move.');
         const from = c.col; c.col = to; c.updatedAt = now();
-        if (from === 'film' && to === 'edit' && role === 'client') events.push({ kind: 'filmed', card: c });
+        if (role === 'client') {
+          if (from === 'film' && to === 'edit') events.push({ kind: 'filmed', card: c });
+          else if (to === 'approved') events.push({ kind: 'approved', card: c });
+          else if (to === 'changes') events.push({ kind: 'changes', card: c });
+        }
         return { board, events, card: c };
       }
       case 'delete': {

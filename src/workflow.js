@@ -416,20 +416,24 @@ function mountWorkflow(app, { dataDir, secret }) {
     board.rev = (board.rev || 0) + 1; board.updatedAt = Date.now();
     try { saveSh(r.client, board); } catch (e) { return res.status(500).json({ error: 'save_failed' }); }
     // notif Discord quand la cliente marque "filmed"
+    const SH_NOTIF = {
+      filmed:   { t: '🎬 Filmed',          d: 'marked a video as filmed — ready to edit.', c: 0x5a3fae },
+      approved: { t: '✅ Approved',        d: 'approved the edited video.',                     c: 0x1f9d55 },
+      changes:  { t: '✏️ Changes requested', d: 'requested changes on the edited video.',    c: 0xe0a03a },
+    };
     for (const ev of result.events) {
-      if (ev.kind === 'filmed') {
-        const hook = r.client.webhook || process.env.WORKFLOW_DISCORD_WEBHOOK;
-        if (hook) postJSON(hook, {
-          username: 'Sollenzia Shooting',
-          embeds: [{
-            title: cut('🎬 Filmed · ' + (ev.card.title || ''), 256),
-            description: cut(r.client.name, 100) + ' marked a video as filmed — ready to edit.',
-            color: 0x5a3fae,
-            url: `${SITE}/shooting?c=${encodeURIComponent(r.client.key)}&role=agency`,
-          }],
-          allowed_mentions: { parse: [] },
-        }).catch(() => {});
-      }
+      const n = SH_NOTIF[ev.kind]; if (!n) continue;
+      const hook = r.client.webhook || process.env.WORKFLOW_DISCORD_WEBHOOK;
+      if (hook) postJSON(hook, {
+        username: 'Sollenzia Shooting',
+        embeds: [{
+          title: cut(n.t + ' · ' + (ev.card.title || ''), 256),
+          description: cut(r.client.name, 100) + ' ' + n.d,
+          color: n.c,
+          url: `${SITE}/shooting?c=${encodeURIComponent(r.client.key)}&role=agency`,
+        }],
+        allowed_mentions: { parse: [] },
+      }).catch(() => {});
     }
     res.json({ ok: true, board: { cards: board.cards, rev: board.rev } });
   });
