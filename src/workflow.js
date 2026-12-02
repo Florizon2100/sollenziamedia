@@ -145,7 +145,7 @@ function mountWorkflow(app, { dataDir, secret }) {
     return b && Array.isArray(b.cards) ? b : { cards: [], rev: 0, updatedAt: 0 };
   }
   const saveBoard = (client, board) => writeJSON(fileFor(client), board);
-  const publicClient = c => ({ name: c.name, mode: c.mode, platforms: c.platforms, enabled: c.enabled });
+  const publicClient = c => ({ name: c.name, mode: c.mode, platforms: c.platforms, enabled: c.enabled, shooting: c.shooting === true });
   /* ───────── captures d'écran ───────── */
   const SHOT_KEY_FILE = path.join(dir, '_shots.key');
   let shotKeyCache = null;
