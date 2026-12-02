@@ -64,10 +64,12 @@
           fail(403, role === 'client' ? 'You can only mark a video as filmed.'
             : role === 'editor' ? 'Editors have read-only access.' : 'Invalid move.');
         const from = c.col; c.col = to; c.updatedAt = now();
-        if (role === 'client') {
+        if (to === 'changes') c.changeNote = clean(a.note, 2000);
+        else c.changeNote = '';
+        if (to === 'changes') events.push({ kind: 'changes', card: c });
+        else if (role === 'client') {
           if (from === 'film' && to === 'edit') events.push({ kind: 'filmed', card: c });
           else if (to === 'approved') events.push({ kind: 'approved', card: c });
-          else if (to === 'changes') events.push({ kind: 'changes', card: c });
         }
         return { board, events, card: c };
       }

@@ -424,11 +424,13 @@ function mountWorkflow(app, { dataDir, secret }) {
     for (const ev of result.events) {
       const n = SH_NOTIF[ev.kind]; if (!n) continue;
       const hook = r.client.webhook || process.env.WORKFLOW_DISCORD_WEBHOOK;
+      let desc = cut(r.client.name, 100) + ' ' + n.d;
+      if (ev.kind === 'changes' && ev.card.changeNote) desc += '\n\n> ' + cut(ev.card.changeNote, 400).replace(/\n/g, '\n> ');
       if (hook) postJSON(hook, {
         username: 'Sollenzia Shooting',
         embeds: [{
           title: cut(n.t + ' · ' + (ev.card.title || ''), 256),
-          description: cut(r.client.name, 100) + ' ' + n.d,
+          description: desc,
           color: n.c,
           url: `${SITE}/shooting?c=${encodeURIComponent(r.client.key)}&role=agency`,
         }],
