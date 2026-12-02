@@ -78,6 +78,7 @@ function mountWorkflow(app, { dataDir, secret }) {
       key: c.clientSecret || (c.name || '').toLowerCase().replace(/\s+/g, '-'),
       name: c.name || 'Client',
       enabled: s.customWorkflow === true,
+      shooting: s.shooting === true,
       mode: s.workflowMode || 'US Strategy Room',
       platforms: platforms.length ? platforms : ['instagram'],
       webhook: WEBHOOK_RE.test(String(s.workflowWebhook || '').trim()) ? String(s.workflowWebhook).trim() : null,
@@ -380,6 +381,57 @@ function mountWorkflow(app, { dataDir, secret }) {
       pushToClient(r.client, { title: 'Update from Sollenzia', body: text.slice(0, 120), url: `/workflow?c=${encodeURIComponent(r.client.key)}`, tag: 'update-' + board.update.id }).catch(() => {});
     }
     res.json({ ok: true, update: board.update || null, clientHasPassword: hasPw });
+  });
+
+  /* ═════════ Shooting board (tournage) ═════════
+     Colonnes film → edit → posted. owner = tout, client = marquer filmed, editor = lecture seule. */
+  const shcore = require('./shooting-core');
+  const shdir = path.join(dataDir, 'shootings');
+  if (!fs.existsSync(shdir)) fs.mkdirSync(shdir, { recursive: true });
+  const shFileFor = client => path.join(shdir, `${client.id}.json`);
+  function loadSh(client) { const b = readJSON(shFileFor(client), null); return b && Array.isArray(b.cards) ? b : { cards: [], rev: 0 }; }
+  const saveSh = (client, board) => writeJSON(shFileFor(client), board);
+
+  app.get('/api/shooting/:key', (req, res) => {
+    const r = resolve(req);
+    if (r.error) return res.status(r.error[0]).json({ error: r.error[1] });
+    if (r.role === 'client' && !r.client.shooting) return res.status(403).json({ error: 'Shooting is not enabled for your account yet.' });
+    const board = loadSh(r.client);
+    res.json({
+      role: r.role,
+      me: r.name || null,
+      client: { name: r.client.name, enabled: r.client.enabled, shooting: r.client.shooting },
+      board: { cards: board.cards, rev: board.rev || 0 },
+    });
+  });
+
+  app.post('/api/shooting/:key/action', async (req, res) => {
+    const r = resolve(req);
+    if (r.error) return res.status(r.error[0]).json({ error: r.error[1] });
+    if (r.role === 'client' && !r.client.shooting) return res.status(403).json({ error: 'Shooting is not enabled for your account yet.' });
+    const board = loadSh(r.client);
+    let result;
+    try { result = shcore.apply(board, req.body, r.role); }
+    catch (e) { return res.status(e.code || 400).json({ error: e.message }); }
+    board.rev = (board.rev || 0) + 1; board.updatedAt = Date.now();
+    try { saveSh(r.client, board); } catch (e) { return res.status(500).json({ error: 'save_failed' }); }
+    // notif Discord quand la cliente marque "filmed"
+    for (const ev of result.events) {
+      if (ev.kind === 'filmed') {
+        const hook = r.client.webhook || process.env.WORKFLOW_DISCORD_WEBHOOK;
+        if (hook) postJSON(hook, {
+          username: 'Sollenzia Shooting',
+          embeds: [{
+            title: cut('🎬 Filmed · ' + (ev.card.title || ''), 256),
+            description: cut(r.client.name, 100) + ' marked a video as filmed — ready to edit.',
+            color: 0x5a3fae,
+            url: `${SITE}/shooting?c=${encodeURIComponent(r.client.key)}&role=agency`,
+          }],
+          allowed_mentions: { parse: [] },
+        }).catch(() => {});
+      }
+    }
+    res.json({ ok: true, board: { cards: board.cards, rev: board.rev } });
   });
 
   /* ═════════ Monteur : ses clients ═════════ */

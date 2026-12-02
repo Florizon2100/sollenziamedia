@@ -32,7 +32,7 @@ function attachDiscord(client) { discord = client; }
 
 const SETTINGS_KEYS = {
   showPosts: 'bool', showMonthlyViews: 'bool', showFollowers: 'bool', showLikes: 'bool', apifyViews: 'bool',
-  customWorkflow: 'bool', totalFollowers: 'int', totalLikes: 'int', totalPostsOverride: 'int', totalViewsOverride: 'int',
+  customWorkflow: 'bool', shooting: 'bool', totalFollowers: 'int', totalLikes: 'int', totalPostsOverride: 'int', totalViewsOverride: 'int',
   workflowMode: 'str', workflowPlatforms: 'plats', workflowWebhook: 'webhook',
 };
 const PLATS = ['instagram', 'tiktok', 'youtube', 'facebook'];

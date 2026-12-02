@@ -10,7 +10,7 @@ const path = require('path');
 
 const clientAuth = require('./client-auth');
 const { safeEqual } = require('./security');
-const SAFE_SETTINGS = ['showPosts', 'showMonthlyViews', 'showFollowers', 'totalFollowers', 'showLikes', 'totalLikes', 'totalPostsOverride', 'totalViewsOverride', 'customWorkflow', 'apifyViews', 'profileImage', 'avatar'];
+const SAFE_SETTINGS = ['showPosts', 'showMonthlyViews', 'showFollowers', 'totalFollowers', 'showLikes', 'totalLikes', 'totalPostsOverride', 'totalViewsOverride', 'customWorkflow', 'shooting', 'apifyViews', 'profileImage', 'avatar'];
 
 function mountPublic(app, { dataDir }) {
   // limite simple : 120 requêtes / minute / adresse

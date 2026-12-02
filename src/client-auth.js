@@ -92,7 +92,7 @@ function mountClientAuth(app, auth, dataDir) {
     fails.delete(uk);
     const s = (readJSON(CFG, {}).clientSettings || {})[c.id] || {};
     // la page reçoit un jeton de session (90 jours), jamais la clé du client
-    res.json({ key: createSession(c.id), name: c.name, workflow: s.customWorkflow === true });
+    res.json({ key: createSession(c.id), name: c.name, workflow: s.customWorkflow === true, shooting: s.shooting === true });
   });
 
   app.post('/api/client-logout', (req, res) => {
