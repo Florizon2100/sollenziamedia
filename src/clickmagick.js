@@ -111,6 +111,7 @@ async function refresh() {
       today: startOfTodayParis(),
       d7:  new Date(end.getTime() - 7  * 86400000),
       d30: new Date(end.getTime() - 30 * 86400000),
+      all: new Date('2020-01-01T00:00:00Z'), // total cumulé (tout l'historique)
     };
     const byLink = {};
     const found = slugs.filter(s => pickId(links, s));
@@ -150,7 +151,7 @@ function clicksFor(clipper) {
   if (!cache.updatedAt) return { status: 'pending', error: cache.error };
   if (!e) return { status: 'pending' };
   if (!e.linkId) return { status: 'unmatched', slug };
-  return { status: 'ok', slug, updatedAt: cache.updatedAt, today: e.today, d7: e.d7, d30: e.d30 };
+  return { status: 'ok', slug, updatedAt: cache.updatedAt, today: e.today, d7: e.d7, d30: e.d30, all: e.all };
 }
 
 module.exports = { startClickTracking, refresh, clicksFor, slugOf, hasKey };
